@@ -1,0 +1,17 @@
+# Machine-specific paths (NEVER sync across Mac <-> Office PC)
+ece_settings.json
+
+# Python caches & OS files
+__pycache__/
+*.py[cod]
+.DS_Store
+
+# Simulation inputs, outputs, and local test scripts (NEVER upload!)
+*.nc
+*.dat
+*.in
+*.log
+*.png
+*.csv
+*.html
+run_demo_cases.py
