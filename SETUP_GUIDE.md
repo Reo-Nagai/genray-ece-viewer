@@ -1,74 +1,68 @@
-# GENRAY ECE デスクトップ解析ツール 導入＆アップデートマニュアル (`SETUP_GUIDE.md`)
+# GENRAY ECE & Reflectometry デスクトップ解析ツール マニュアル (`SETUP_GUIDE.md` — v2)
 
-トカマク型核融合炉（DEMO / ITER 等）の **GENRAY ECE 計測シミュレーション** 向けネイティブ・デスクトップGUI＆CLIツールです。
+トカマク型核融合炉（DEMO / ITER 等）の **GENRAY ECE・反射計シミュレーション** 向けネイティブ・デスクトップGUI＆CLIツールです。
 Webサーバやブラウザは不要で、Python標準ライブラリ（`tkinter`）＋ `numpy`, `scipy`, `matplotlib` だけで動作します。
 
 ---
 
-## 1. すでに社用PCで導入済みの場合の「換装（アップデート）」手順（30秒）
+## 1. クイック導入・アップデート手順（Git 推奨）
 
-既存の `ece_tool/` フォルダ内の **3ファイルだけ上書き** すれば完了です！
-（計算済みの出力データフォルダや元の `genray.dat` には一切触れません）
-
+### 初回セットアップ（Ubuntu / macOS）
 ```bash
-# 例: ~/ece_work/ece_tool に導入済みの場合
-cp ece_core.py ece_gui.py ece_cli.py ~/ece_work/ece_tool/
-```
-- **新機能 `ece_settings.json`**：今回から、GUIで設定したパス（探索フォルダ、`./xgenray`、`genray.dat`、出力先、並列数、タイムアウト、`eqdsk` パス）が自動で `ece_settings.json` に保存されます。**次回の換装からはパス再設定すら不要**です！
-
----
-
-## 2. 新規セットアップ手順（社用PC Ubuntu）
-
-### パターンA：`.zip` が届いた場合
-```bash
-mkdir -p ~/ece_work
-unzip ~/Downloads/ece_tool.zip -d ~/ece_work/
-cd ~/ece_work/ece_tool
+git clone https://github.com/Reo-Nagai/genray-ece-viewer.git ece_tool
+cd ece_tool
 pip install -r requirements.txt
 python3 ece_gui.py
 ```
-
-### パターンB：`.zip` がメールで弾かれ、`_py.txt` 保険版を使う場合
-```bash
-mkdir -p ~/ece_work/ece_tool
-mv ~/Downloads/ece_gui_py.txt      ~/ece_work/ece_tool/ece_gui.py
-mv ~/Downloads/ece_core_py.txt     ~/ece_work/ece_tool/ece_core.py
-mv ~/Downloads/ece_cli_py.txt      ~/ece_work/ece_tool/ece_cli.py
-mv ~/Downloads/SETUP_GUIDE_md.txt  ~/ece_work/ece_tool/SETUP_GUIDE.md
-mv ~/Downloads/requirements.txt    ~/ece_work/ece_tool/requirements.txt
-cd ~/ece_work/ece_tool
-pip install -r requirements.txt
-python3 ece_gui.py
-```
-> もし `ModuleNotFoundError: No module named 'tkinter'` と出たら：
+> Ubuntu で `ModuleNotFoundError: No module named 'tkinter'` が出た場合：
 > `sudo apt update && sudo apt install -y python3-tk`
 
----
+### 既存環境のアップデート（`git pull` 1行のみ）
+```bash
+cd ece_tool
+git pull
+```
+- GUIで設定した各種パス（探索フォルダ、`xgenray`、`genray.dat`、出力先、並列数、タイムアウト、`eqdsk` / 壁CSV）は `.gitignore` 対象の `ece_settings.json` にローカル保存されるため、**`git pull` しても設定は消えません**。
 
-## 3. 主な機能とアップデート内容
-
-1. **Tab 1 (`1. R-f Map`)**：凡例と一体化したチェックボックスでデータ系列ごとにON/OFF切替、非対称FWHMエラーバー、多峰性（高調波重なり）警告。
-2. **Tab 2 (`2. Emission Profile`)**：デフォルトで OK の全周波数を重ね描き。右リストから周波数ごとに個別ON/OFF可能（`OK` / `NG (no emission)` / `NG (st=...)` と理由を明示）。
-3. **Tab 3 (`3. Ray Trajectory (R-Z)`)**：
-   - 正しい `(Z, R)` 向きでD型磁気面コンターを描画（転置バグ修正済）。
-   - `eqdsk` ファイルが同じフォルダにあれば **最外殻磁気面 LCFS（緑太線）と真空容器／リミタ壁（黒太線）を自動描画**（別場所にある場合は上部 **`Load eqdsk...`** ボタンで指定可能）。
-   - 左：全体図（赤いズーム枠つき）＋ 右：ビーム周辺自動ズーム（太線＝FWHM発光区間）＋ `Pick 5` 間引きボタン。
-4. **Tab 4 (`4. Spectra`)**：$T_{\text{rad}}$ vs $T_e$・光学的厚さ $\tau$・空間分解能 FWHM の周波数スペクトル。
-5. **Tab 5 (`5. Status & Data`)**：`iray_status_nc` の内訳と **明確な合否理由**（`OK` / `NG (no emission)` / `NG (tau<...)` / `NG (st=...)`）＋ CSV出力。
-6. **Tab 6 (`6. Run GENRAY`)**：
-   - **並列実行 (`Parallel Workers`: 1 / 2 / 4 / 6 / 8)**：周波数帯を分割して並列 `./xgenray` 実行 → 1本の標準 `genray.nc` へ自動結合（4コアで約3.5〜4倍高速化！）。
-   - **リアルタイムログ＆プログレスバー＋ETA＋Abortボタン**。
-   - **自由なタイムアウト設定 (`0`=無制限)＋進捗ベース自動延長 (Auto-extend)＋無応答 (Stall) 検知**。
-   - ベース `genray.dat` から現在の `rst/zst/alfast/betast/istart/raypatt` を自動読み込み＆編集時に自動で Override チェックON。
-   - `i_emission_spectrum = 0` を自動適用して不要な高負荷計算を回避。
+### メール添付（`.zip` / `_py.txt`）でのバックアップ導入
+- `.zip`：`unzip ece_tool.zip -d <作業フォルダ>`
+- `_py.txt`：`*_py.txt` を `*.py` にリネームして `ece_tool/` 内に配置
 
 ---
 
-## 4. `iray_status_nc` とフィルタ判定の見方
+## 2. v2 の 7タブ構成と主な機能
+
+1. **Tab 1 (`1. R-f Map`)**
+   - 凡例一体型のスクロール可能チェックボックス（縦横スクロール対応）＋非対称FWHMエラーバー＋多峰性（高調波重なり）検出。
+   - **厳密な冷たいプラズマ理論値 $n f_{ce}(B_{\text{LOS}})$**（`wdye_nc` から視線上の実磁場を再構成）と、**有限温度相対論理論帯 $n f_{ce}/\gamma(T_e)$**（$\langle\gamma\rangle = 1 + 1.5 T_e/mc^2$ 〜 $\gamma_{\text{peak},n} = 1 + (n+0.5) T_e/mc^2$）を同時に重ね描きし、冷/熱理論値のズレを可視化。
+2. **Tab 2 (`2. Emission Profile`)**
+   - 縦横スクロール＆ホイール対応の周波数リスト（120ch以上でも快適操作）、`All OK` / `Pick 5` / `Pick 10` / `None` ボタン付き。
+3. **Tab 3 (`3. Ray Geometry (R-Z / X-Y)`)**
+   - **表示切替**：ポロイダル断面（`Poloidal (R-Z)`）、トーラス上面図（`Toroidal Top-Down (X-Y)`）、同時表示（`Both (R-Z & X-Y)`）。
+   - **比較モード**：単一ケース多周波数（`Single Case / Multi-Freq`）に加え、**複数ケース同一周波数重ね描き（`Multi-Case / Same Freq`）** に対応（例：$\alpha = 0, 10, 20^\circ$ を同周波数で比較）。
+   - **真空容器壁 4ソース自動読み込み**：CSV指定 → `genray.nc` (`r_wall/z_wall`) → `genray.dat` (`&tokamak` の `r_wall/z_wall`) → `eqdsk` (`rlim/zlim`) の順で自動読込。LCFS・壁の個別ON/OFF可能。
+   - **アンテナ／反射計 LOS 設計バー**：`Enable LOS Designer` をONにすると、ポロイダル断面クリックで `(rst, zst)` 設定（壁スナップ対応）、`Shift+クリック` で `betast` 照準、Spinbox微調整、`Apply to Tab 7 (Run)` で即実行設定へ反映。
+4. **Tab 4 (`4. Te(rho) & Profiles`)**
+   - **`Te(rho) Accuracy & Error`**：設定 $T_e(\rho)$（黒実線）と推定 $T_{\text{rad}}(\rho)$ を比較。`Signed rho [-1..+1]`（HFS < 0 < LFS）と `|rho| [0..1]` を1クリック切替、相対誤差 `[%]` / 絶対誤差 `[keV]` プロット、RMSE / MAE 集計テーブル、`rho_cold(f)` 比較オプション付き。
+   - **`Input Plasma Profiles`**：$T_e(\rho), n_e(\rho), T_e(R), n_e(R), p_e(R), Z_{\text{eff}}(R)$ および特性周波数（$f_{pe}, f_R, f_L, f_{UH}, n f_{ce}$）を 2×2 一覧表示。
+5. **Tab 5 (`5. Cutoff & Spectra`)**
+   - **`Cutoff & Refractive Index`**：アクセシビリティ／カットオフマップ（$f_{pe}, f_R, f_L, f_{UH}$ ＋遮断帯シェード＋OK/NG点）、解析的 Stix $N_\perp^2(R)$ & GENRAY `wnray_nc`、および $N_\parallel(R)$ を表示。
+   - GENRAY 本体の既知バグ（`netcdfr3d.f:5631` での `cnr = wcnz_em(i)` タイポによる `wcnper_em_nc` / `wcnpar_em_nc` 破損）を自動検知し警告バナーを表示。
+   - **`Spectra (T_rad / tau / FWHM)`**：$T_{\text{rad}}$ vs $T_e(\text{peak})$・光学的厚さ $\tau$・FWHM の周波数スペクトル。
+6. **Tab 6 (`6. Status & Data`)**
+   - 各周波数の `iray_status_nc`・合否理由・$R_{\text{peak}}$・符号付き $\rho$・FWHM・$T_{\text{rad}}$・$T_e$・$\tau$ の一覧表示＆CSV出力。
+7. **Tab 7 (`7. Run GENRAY`)**
+   - `id`（1〜15）および `iabsorp`（1〜12）の全組み合わせを自由選択可能（`Rec. pair` 補助ボタン付き）。
+   - **フォルダ名自動生成（`Auto-name`）**：条件変更に応じて `O_id2_iab7_f100-300_df5` のように自動命名（手入力で編集すると自動でロック解除）。既存フォルダへの上書き防止確認ダイアログ付き。
+   - **インターリーブ並列実行（`Workers (Interleaved)`）**：低周波〜高周波を全ワーカーに均等配分して負荷偏りを解消し、昇順ソート結合＆アトミック書き込み。異常終了・0バイト`.nc`破損からの完全クラッシュ保護対応。
+
+---
+
+## 3. `iray_status_nc` とフィルタ判定の見方
 
 デフォルトでは **`iray_status_nc ∈ {2, 3, 4}`** を正常ステータスとして許容しています：
 - `2`: 正常（プラズマ内で十分吸収完了）
 - `3`: 正常（境界到達・反射回数上限）
 - `4`: 正常（リミタ壁到達）
-- **注意**：ステータスが `3` でも、カットオフ反射や共鳴層不在で**発光強度が完全ゼロ (`ymax == 0`)** の周波数は `NG (no emission)` と明示して $R$-$f$ プロットから除外します（発光がある `status=3` はそのまま `OK` で採用されます）。
+- `-1`: 初期条件エラー（発射位置でのカットオフ等）。GENRAY が `wfreq_nc=0` のまま残す点も、本ツールではスイープグリッドから自動で元の周波数を復元してカットオフマップ・表に正確に表示します。
+- ステータスが `3` でも発光強度が完全ゼロ (`ymax == 0`) の周波数は `NG (no emission)` と明示して $R$-$f$ プロットから除外します。
